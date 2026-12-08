@@ -5,7 +5,7 @@ before/after result. Run queries in a Dynatrace **Notebook** (Grail) against the
 tenant. Live execution is gated on the attendee Codespace + Dynatrace tenant (same gate as
 ISI-6807 / ISI-6827); queries and expected shapes are authored and reviewed here so the
 guide is accurate ahead of the live pass. Field names follow Dynatrace Grail semantics
-(`spans`, `logs`, `timeseries`); adjust `request.status` / `span.name` to the tenant's
+(`spans`, `logs`, `timeseries`); adjust `request.is_failed` / `span.name` to the tenant's
 captured fields if they differ at live time.
 
 ---
@@ -18,9 +18,12 @@ fetch spans
 | summarize spins = count(), avgPayout = avg(toDouble(casino.payout.amount)) by { casino.outcome }
 ```
 
-- **Before:** 0 rows — the money-path span does not exist; `POST /spin` is featureless.
+- **Before:** 0 rows for *this* query. The stock slots already emits an ad-hoc
+  `slots_spin` span carrying `game.*` attributes, but there is no governed
+  `casino.slots.spin` span / `casino.*` business convention to slice by — so a
+  filter on `casino.slots.spin` is empty until you introduce it in this step.
 - **After:** one row per `casino.outcome` (win/lose/jackpot) with payout aggregates; the
-  span is a child of `POST /spin` in the service flow.
+  `casino.slots.spin` span is a child of `POST /spin` in the service flow.
 
 ---
 
@@ -104,7 +107,7 @@ fetch logs, from: now() - 1h
 
 ```dql
 fetch spans, from: now() - 1h
-| summarize kept = count() by { status = if(request.status == "failed", "error", "ok") }
+| summarize kept = count() by { status = if(request.is_failed == true, "error", "ok") }
 ```
 
 - **Before:** high total volume; error traces at their natural rate.
@@ -123,7 +126,7 @@ fetch spans, from: now() - 30m
 | sort spans desc
 ```
 
-- **Before:** `casino.bet.tier` does not exist; `countDistinct(casino.bet.amount)` is
+- **Before:** `casino.bet.tier` does not exist; `countDistinct(game.bet_amount)` is
   large and climbing (high cardinality).
 - **After:** exactly the four buckets `low`/`mid`/`high`/`whale`; `countDistinct(casino.bet.tier) <= 4`
   while the raw amount stays high — a sliceable dimension from a continuous number.
@@ -170,7 +173,7 @@ timeseries {
   total = sum(casino.red.calls),
   good  = sum(casino.red.calls, filter: { status.code != "ERROR" })
 },
-filter: { span.name == "casino.slots.spin" }, from: now() - 7d
+filter: { span.name == "slots_spin" }, from: now() - 7d
 | fieldsAdd sli = (good[] / total[]) * 100
 | summarize availability = avg(arrayAvg(sli))
 | fieldsAdd budget_spent_pct = (100 - availability) / (100 - 99.0) * 100
@@ -194,7 +197,7 @@ Error-count signal the alert watches:
 
 ```dql
 timeseries errors = sum(casino.red.calls, filter: { status.code == "ERROR" }),
-  filter: { span.name == "casino.slots.spin" }, from: now() - 30m, interval: 1m
+  filter: { span.name == "slots_spin" }, from: now() - 30m, interval: 1m
 ```
 
 Controlled scenario (prove it fires, then recovers):
@@ -232,7 +235,7 @@ fetch spans, from: now() - 30m
 # SPA span status recorded on server spans (Important w=30) — builds on A4
 fetch spans, from: now() - 30m
 | filter span.kind == "server"
-| summarize total = count(), recorded = countIf(span.status_code != "UNSET")
+| summarize total = count(), recorded = countIf(span.status_code != "unset")
 | fieldsAdd pass_ratio = recorded / total
 
 # LOG trace_id on logs (Normal w=20) — builds on A2
@@ -257,7 +260,7 @@ fetch spans, from: now() - 30m
   + the span-composite score-by-service table; `dtctl` lists it under Dashboards.
 - Deferred-verify: `verify.sh` prints the DQLs when no tenant is configured, so a
   facilitator runs them live (same pattern as C2/C3). Grail logs use `trace_id`
-  (underscore); spans use `span.status_code` (`ERROR`/`OK`/`UNSET`) and
+  (underscore); spans use `span.status_code` (`error`/`ok`/`unset`) and
   `span.kind`.
 - SDK/config rules (sampler, exporter, batch), `schema_url`, and metric
   `unit`/descriptor metadata are **not runtime-observable** — excluded from the

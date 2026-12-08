@@ -165,14 +165,14 @@ field if it differs.
 ```dql
 fetch spans, from: now() - 30m
 | filter span.name == "casino.slots.spin"
-| summarize total = count(), errors = countIf(span.status_code == "ERROR"), by: { casino.outcome }
+| summarize total = count(), errors = countIf(span.status_code == "error"), by: { casino.outcome }
 ```
 
 **The exception reached the span** — type / message now visible:
 
 ```dql
 fetch spans, from: now() - 30m
-| filter span.name == "casino.slots.spin" and span.status_code == "ERROR"
+| filter span.name == "casino.slots.spin" and span.status_code == "error"
 | fields timestamp, exception.type, exception.message, span.status_code
 | sort timestamp desc
 ```

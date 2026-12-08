@@ -156,7 +156,7 @@ fetch spans, from: now() - 30m
 
 ```dql
 fetch spans, from: now() - 30m
-| filter endpoint.name == "POST /spin" or endpoint.name == "POST /score"
+| filter endpoint.name == "slots_spin" or endpoint.name == "scoring.record_game_result"
 | summarize operations = count(), by: { bin(timestamp, 1m) }
 ```
 

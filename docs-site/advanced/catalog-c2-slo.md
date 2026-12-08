@@ -43,7 +43,7 @@ fast" line).
 
 The SLI is **keyed on the money-path metrics you already emit** — the B1
 `casino.red.calls` RED metric, which carries the same `span.name ==
-"casino.slots.spin"` and `casino.*` vocabulary as the Step-2 business metrics:
+"slots_spin"` and `casino.*` vocabulary as the Step-2 business metrics:
 
 | Part | DQL | Means |
 |---|---|---|
@@ -64,7 +64,7 @@ codespace — no extra secret.
     ```text
     Using the dtctl skill, show me the DQL you would use to compute a
     money-path availability SLI from casino.red.calls: good (status.code not
-    ERROR) over total, filtered to span.name casino.slots.spin, as a field
+    ERROR) over total, filtered to span.name slots_spin, as a field
     named sli. Confirm the metric returns data. Do not create an SLO yet.
     ```
     **What you should see:** the agent runs `dtctl query` to confirm
@@ -128,7 +128,7 @@ timeseries {
   total = sum(casino.red.calls),
   good  = sum(casino.red.calls, filter: { status.code != "ERROR" })
 },
-filter: { span.name == "casino.slots.spin" }, from: now() - 7d
+filter: { span.name == "slots_spin" }, from: now() - 7d
 | fieldsAdd sli = (good[] / total[]) * 100
 | summarize availability = avg(arrayAvg(sli))
 | fieldsAdd budget_spent_pct = (100 - availability) / (100 - 99.0) * 100
