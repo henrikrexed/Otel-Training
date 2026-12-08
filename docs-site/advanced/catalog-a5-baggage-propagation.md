@@ -50,7 +50,7 @@ This exercise touches **both ends of the hop**:
 | End | File | What changes |
 |---|---|---|
 | **Producer** (slots) | `after.slots-set-baggage.js` | Set `player.tier` into baggage on the active context; run the downstream call inside `context.with(ctxWithBaggage, …)` so the propagator injects the `baggage` header. Also `setAttribute('player.tier', …)` on the slots span. |
-| **Consumer** (scoring) | `after.scoring-read-baggage.js` | Read `player.tier` from the propagated baggage and `setAttribute` it onto the `casino.scoring.evaluate` span. |
+| **Consumer** (scoring) | `after.scoring-read-baggage.js` | Read `player.tier` from the propagated baggage and `setAttribute` it onto the scoring server span (`scoring.record_game_result`). |
 
 Producer shape (`after.slots-set-baggage.js`):
 
@@ -133,7 +133,7 @@ it continue.
 
     ```text
     In scoring, read player.tier from the propagated baggage on the active context
-    and set it as an attribute on the casino.scoring.evaluate span. If the baggage
+    and set it as an attribute on the scoring.record_game_result span. If the baggage
     entry is absent, omit the attribute — do not fabricate a default.
     ```
     **What you should see:** `propagation.getBaggage(context.active())?.getEntry
@@ -196,8 +196,8 @@ fetch spans, from: now() - 30m
 
 ```dql
 fetch spans, from: now() - 30m
-| filter span.name == "casino.scoring.evaluate" and isNotNull(player.tier)
-| summarize scored = count(), by: { player.tier, casino.outcome }
+| filter span.name == "scoring.record_game_result" and isNotNull(player.tier)
+| summarize scored = count(), by: { player.tier, scoring.win }
 ```
 
 - **Before:** both queries are empty — `player.tier` exists on no span; scoring

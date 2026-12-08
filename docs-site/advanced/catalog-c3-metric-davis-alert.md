@@ -38,7 +38,7 @@ the good/total *ratio* is what the C2 error budget already tracks.
 
 | Field | Value | Means |
 |---|---|---|
-| `queryDefinition.metricSelector` | `casino.red.calls:filter(and(eq("span.name","casino.slots.spin"),eq("status.code","ERROR"))):splitBy():sum:rollup(avg)` | error count on the money-path |
+| `queryDefinition.metricSelector` | `casino.red.calls:filter(and(eq("span.name","slots_spin"),eq("status.code","ERROR"))):splitBy():sum:rollup(avg)` | error count on the money-path |
 | `modelProperties.type` | `STATIC_THRESHOLD` | fixed line (vs. an auto-adaptive baseline) |
 | `alertCondition` / `threshold` | `ABOVE` / `5` | fire above 5 errors/min |
 | `samples` / `violatingSamples` | `5` / `3` | 3 bad minutes in a 5-minute window |
@@ -61,7 +61,7 @@ the good/total *ratio* is what the C2 error budget already tracks.
 
     ```text
     Using the dtctl skill, show me the metric selector for the money-path error
-    count: casino.red.calls filtered to span.name casino.slots.spin and
+    count: casino.red.calls filtered to span.name slots_spin and
     status.code ERROR, summed. Confirm it returns data with dtctl query. Also
     show me the fields of the builtin:anomaly-detection.metric-events schema. Do
     not create anything yet.
@@ -132,7 +132,7 @@ Confirm the error count the alert watches with DQL:
 
 ```dql
 timeseries errors = sum(casino.red.calls, filter: { status.code == "ERROR" }),
-  filter: { span.name == "casino.slots.spin" }, from: now() - 30m, interval: 1m
+  filter: { span.name == "slots_spin" }, from: now() - 30m, interval: 1m
 ```
 
 The errors surface as **ERROR spans** on the money-path (strongest once the

@@ -5,7 +5,7 @@
     **Skill:** `otel-collector` + `otel-ottl` ·
     **Reference:** `labs/advanced/catalog-b4-ottl-enrichment/`
 
-**Goal:** the raw `casino.bet.amount` on each spin span is a continuous number —
+**Goal:** the raw `game.bet_amount` on each spin span is a continuous number —
 high cardinality, useless as a group-by. You will use `opencode` with the
 `otel-collector` and `otel-ottl` skills to add a `transform` processor that
 derives a bounded `casino.bet.tier` bucket (`low`/`mid`/`high`/`whale`) **at the
@@ -17,23 +17,23 @@ the **Problem → Opencode → Verify** loop, driving the agent with a numbered 
 
 ```mermaid
 flowchart LR
-  spans["Spin spans<br/>casino.bet.amount = 5, 50, 2500 …"] --> ml["memory_limiter"]
+  spans["Spin spans<br/>game.bet_amount = 5, 50, 2500 …"] --> ml["memory_limiter"]
   ml --> k8s["k8sattributes"]
   k8s --> t["transform/bet_tier<br/>OTTL: amount -> tier"]
   t -->|"casino.bet.tier = low·mid·high·whale"| dt["Dynatrace<br/>(exporter batching)"]
 ```
 
 The `transform` processor runs an **OTTL** statement per span: read the numeric
-`casino.bet.amount` and `set` a `casino.bet.tier` bucket. Four values replace
+`game.bet_amount` and `set` a `casino.bet.tier` bucket. Four values replace
 thousands — now you can slice and alert on the tier cheaply.
 
 ## ① Problem — the bet amount is too granular to slice
 
-`casino.bet.amount` is a raw number set on every `casino.slots.spin` span. Try to
+`game.bet_amount` is a raw number set on every `slots_spin` span. Try to
 group by it and you get one series per distinct wager — a cardinality explosion
 with no analytical value. You cannot answer "what is the win-rate for **high
 rollers**?" without a bounded bucket. Confirm it: run the
-[cardinality DQL](#verify) now — `countDistinct(casino.bet.amount)` is large and
+[cardinality DQL](#verify) now — `countDistinct(game.bet_amount)` is large and
 climbing, and `casino.bet.tier` does not exist yet.
 
 ## ② Understand the change
@@ -50,10 +50,10 @@ processors:
       - context: span
         statements:
           # mutually-exclusive ranges => exactly one tier, order-independent
-          - set(attributes["casino.bet.tier"], "low")   where attributes["casino.bet.amount"] != nil and Double(attributes["casino.bet.amount"]) < 10
-          - set(attributes["casino.bet.tier"], "mid")   where attributes["casino.bet.amount"] != nil and Double(attributes["casino.bet.amount"]) >= 10 and Double(attributes["casino.bet.amount"]) < 100
-          - set(attributes["casino.bet.tier"], "high")  where attributes["casino.bet.amount"] != nil and Double(attributes["casino.bet.amount"]) >= 100 and Double(attributes["casino.bet.amount"]) < 1000
-          - set(attributes["casino.bet.tier"], "whale") where attributes["casino.bet.amount"] != nil and Double(attributes["casino.bet.amount"]) >= 1000
+          - set(attributes["casino.bet.tier"], "low")   where attributes["game.bet_amount"] != nil and Double(attributes["game.bet_amount"]) < 10
+          - set(attributes["casino.bet.tier"], "mid")   where attributes["game.bet_amount"] != nil and Double(attributes["game.bet_amount"]) >= 10 and Double(attributes["game.bet_amount"]) < 100
+          - set(attributes["casino.bet.tier"], "high")  where attributes["game.bet_amount"] != nil and Double(attributes["game.bet_amount"]) >= 100 and Double(attributes["game.bet_amount"]) < 1000
+          - set(attributes["casino.bet.tier"], "whale") where attributes["game.bet_amount"] != nil and Double(attributes["game.bet_amount"]) >= 1000
 service:
   pipelines:
     traces:
@@ -93,7 +93,7 @@ before you let it continue.
 
     ```text
     Using the otel-ottl skill, add a transform/bet_tier processor on the traces
-    pipeline that sets casino.bet.tier from casino.bet.amount: low <10, mid 10–99,
+    pipeline that sets casino.bet.tier from game.bet_amount: low <10, mid 10–99,
     high 100–999, whale >=1000. Use error_mode: ignore. Wire it last, right after
     k8sattributes (this gateway has no batch processor). Do not touch metrics or logs.
     ```
@@ -104,7 +104,7 @@ before you let it continue.
 === "P3 · Deepen — make it robust"
 
     ```text
-    Make the buckets robust: guard each statement with casino.bet.amount != nil,
+    Make the buckets robust: guard each statement with game.bet_amount != nil,
     coerce the value with Double() so int or double both compare correctly, and
     make the four ranges mutually exclusive so statement order cannot double-set a
     tier.
@@ -153,7 +153,7 @@ fetch spans, from: now() - 30m
 
 ```dql
 fetch spans, from: now() - 30m
-| summarize tiers = countDistinct(casino.bet.tier), amounts = countDistinct(casino.bet.amount)
+| summarize tiers = countDistinct(casino.bet.tier), amounts = countDistinct(game.bet_amount)
 ```
 
 **Payoff — slice the money-path by tier** (the thing the raw number could not do):
@@ -161,17 +161,17 @@ fetch spans, from: now() - 30m
 ```dql
 fetch spans, from: now() - 30m
 | filter isNotNull(casino.bet.tier)
-| summarize bets = count(), avg_payout = avg(toDouble(casino.payout.amount)), by: { casino.bet.tier }
+| summarize bets = count(), avg_payout = avg(toDouble(game.win_amount)), by: { casino.bet.tier }
 ```
 
-- **Before:** `casino.bet.tier` does not exist; `countDistinct(casino.bet.amount)`
+- **Before:** `casino.bet.tier` does not exist; `countDistinct(game.bet_amount)`
   is large and climbing.
 - **After:** `tiers` is `<= 4` while `amounts` stays large — you collapsed a
   high-cardinality number into a bounded dimension you can group and alert on.
 
 !!! warning "If the agent gets it wrong — steer it back"
     - **Writes the raw number into the tier** (`set(casino.bet.tier,
-      casino.bet.amount)`): *"the tier must be a bounded string bucket, not the
+      game.bet_amount)`): *"the tier must be a bounded string bucket, not the
       amount — set it to low/mid/high/whale from a range comparison."*
     - **Overlapping ranges double-set the tier:** *"make the four ranges mutually
       exclusive (e.g. 10–99, 100–999) so a value can match only one."*
@@ -179,12 +179,12 @@ fetch spans, from: now() - 30m
       first): *"memory_limiter first, no batch processor (it is deprecated); the transform
       goes right after k8sattributes."*
     - **Omits `error_mode: ignore`** (a span with no amount errors the batch):
-      *"set error_mode: ignore and guard with casino.bet.amount != nil so bare
+      *"set error_mode: ignore and guard with game.bet_amount != nil so bare
       spans are skipped, not failed."*
 
 ## Definition of done
 
-- [ ] `transform/bet_tier` derives `casino.bet.tier` from `casino.bet.amount`
+- [ ] `transform/bet_tier` derives `casino.bet.tier` from `game.bet_amount`
 - [ ] Wired on the **traces** pipeline right after `k8sattributes`
 - [ ] Invariants hold (memory_limiter first, no batch processor); metrics/logs untouched
 - [ ] Tier DQL returns only `low`/`mid`/`high`/`whale`

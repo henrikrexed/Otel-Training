@@ -18,13 +18,13 @@ with a numbered prompt **ladder** rather than one mega-prompt.
 flowchart TB
   subgraph before["Before — context dropped"]
     s1["vegas-slots-service<br/>POST /spin"]
-    s2["casino.score.update<br/>(detached timer tick)"]
+    s2["scoring.record_game_result<br/>(detached timer tick)"]
     s3["vegas-scoring-service<br/>POST /score"]
     s1 -. "trace ends here" .-> s2
     s2 -. "NEW root trace" .-> s3
   end
   subgraph after["After — context restored"]
-    a1["vegas-slots-service<br/>POST /spin"] --> a2["casino.score.update<br/>(child span)"] --> a3["vegas-scoring-service<br/>POST /score"]
+    a1["vegas-slots-service<br/>POST /spin"] --> a2["scoring.record_game_result<br/>(child span)"] --> a3["vegas-scoring-service<br/>POST /score"]
   end
 ```
 
@@ -54,7 +54,7 @@ boundary*. Two halves, both in the slots service:
 
 1. **Capture** `context.active()` at enqueue time, next to the payload.
 2. **Restore** it at drain time with `context.with(...)`, and open an explicit
-   `casino.score.update` child span, so the outgoing `fetch` has an active span
+   `scoring.record_game_result` child span, so the outgoing `fetch` has an active span
    to propagate from.
 
 Target shape (`after.slots-score-hop.js`):
@@ -68,7 +68,7 @@ Target shape (`after.slots-score-hop.js`):
 - await fetch(`${SCORING_URL}/score`, { ... });
 + const item = scoreQueue.shift();
 + await context.with(item.ctx, async () => {         // restore
-+   const span = tracer.startSpan('casino.score.update', { attributes: { ... } });
++   const span = tracer.startSpan('scoring.record_game_result', { attributes: { ... } });
 +   await context.with(trace.setSpan(context.active(), span), async () => {
 +     await fetch(`${SCORING_URL}/score`, { ... });  // traceparent now injected
 +     span.end();
@@ -109,8 +109,8 @@ before you let it continue.
 === "P3 · Deepen"
 
     ```text
-    Add an explicit child span 'casino.score.update' around the fetch, with
-    attributes casino.game.name, casino.outcome and peer.service =
+    Add an explicit child span 'scoring.record_game_result' around the fetch, with
+    attributes game.name, game.outcome and peer.service =
     vegas-scoring-service, and end it in a finally so errors still close it.
     ```
     **What you should see:** a named client span wrapping the call, ended in
@@ -164,7 +164,7 @@ Run in a Grail **Notebook**, filtered to your cluster.
 
 ```dql
 fetch spans, from: now() - 30m
-| filter service.name == "vegas-scoring-service" and endpoint.name == "POST /score"
+| filter service.name == "vegas-scoring-service" and endpoint.name == "scoring.record_game_result"
 | filter isNull(span.parent_id)
 | summarize orphan_roots = count(), by: { bin(timestamp, 1m) }
 ```
@@ -173,14 +173,14 @@ fetch spans, from: now() - 30m
 
 ```dql
 fetch spans, from: now() - 30m
-| filter span.name == "casino.score.update"
+| filter span.name == "scoring.record_game_result"
 | fieldsAdd has_parent = isNotNull(span.parent_id)
 | summarize reconnected = countIf(has_parent == true), by: { bin(timestamp, 1m) }
 ```
 
 - **Before:** `orphan_roots` is non-zero; `reconnected` is empty — the trace is split.
 - **After:** `orphan_roots` drops to zero and `reconnected` climbs — opening any
-  `/spin` trace now shows `casino.score.update` → `vegas-scoring-service` as
+  `/spin` trace now shows `scoring.record_game_result` → `vegas-scoring-service` as
   children of the spin.
 
 !!! warning "If the agent gets it wrong — steer it back"
@@ -195,8 +195,8 @@ fetch spans, from: now() - 30m
 ## Definition of done
 
 - [ ] Context captured at enqueue and restored with `context.with` at drain
-- [ ] A `casino.score.update` child span wraps the scoring call, ended in `finally`
+- [ ] A `scoring.record_game_result` child span wraps the scoring call, ended in `finally`
 - [ ] `orphan_roots` DQL drops to zero after the fix
-- [ ] A `/spin` trace shows `casino.score.update` → `vegas-scoring-service` as children
+- [ ] A `/spin` trace shows `scoring.record_game_result` → `vegas-scoring-service` as children
 
 Back to the [catalog menu](catalog.md).

@@ -57,7 +57,7 @@ Each anchor rule is a DQL pipeline that returns a **`pass_ratio`** ∈ [0, 1]: t
 fraction of inspected telemetry that obeys the rule. All four use only fields
 already exercised by earlier labs — nothing invented. Grail field-name notes:
 logs use `trace_id` / `span_id` (**underscore**, not dotted); spans use
-`span.status_code` (values `ERROR` / `OK` / `UNSET`), `span.kind`
+`span.status_code` (values `error` / `ok` / `unset`), `span.kind`
 (`server` / `client` / …), `span.name`.
 
 ### RES-001 — `service.name` present · Critical (w=40)
@@ -88,7 +88,7 @@ means a failing money-path still looks green.
   ```dql
   fetch spans, from: now() - 30m
   | filter span.kind == "server"
-  | summarize total = count(), recorded = countIf(span.status_code != "UNSET")
+  | summarize total = count(), recorded = countIf(span.status_code != "unset")
   | fieldsAdd pass_ratio = recorded / total
   ```
 - **Expected:** after A4, `recorded` ≈ `total` and `pass_ratio` ≈ 1.0.
@@ -170,7 +170,7 @@ per-service score. No clicking in the UI.
     **What you should see:** four DQL pipelines, each ending in
     `fieldsAdd pass_ratio = …`, each confirmed to return data.
     **Review check:** logs use `trace_id` (underscore); spans use
-    `span.status_code != "UNSET"` and `span.kind == "server"` — not dotted or
+    `span.status_code != "unset"` and `span.kind == "server"` — not dotted or
     invented field names.
 
 === "P3 · Assemble — the weighted per-service score"
@@ -231,7 +231,7 @@ into one weighted score per service:
 fetch spans, from: now() - 30m
 | summarize
     res = (count() - countIf(isNull(service.name))) / count(),
-    spa = countIf(span.status_code != "UNSET" and span.kind == "server") / countIf(span.kind == "server"),
+    spa = countIf(span.status_code != "unset" and span.kind == "server") / countIf(span.kind == "server"),
     met = countIf(isNotNull(casino.bet.tier)) / count(),
   by: { service.name }
 | fieldsAdd score = (40 * res + 30 * spa + 30 * met) / 90 * 100
