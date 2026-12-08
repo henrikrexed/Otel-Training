@@ -2,9 +2,11 @@
 
 **Goal:** two instrumentation skills in one module — (A) take the Java Scoring
 Service from code-first SDK configuration to a declarative `otel-config.yaml`,
-injected with zero code changes; (B) use the `opencode` AI agent to add the
-**money-path span** (`casino.slots.spin`) to the slots service, so the bet /
-outcome / payout becomes visible in Dynatrace. 60 minutes.
+injected with zero code changes; (B) use the `opencode` AI agent to add a
+**governed money-path span** (`casino.slots.spin`) to the slots service. Stock
+slots already emits an ad-hoc `slots_spin` span carrying raw `game.*` attributes;
+here you add a clean business convention you can slice on reliably — and that the
+later Weaver step can guard. 60 minutes.
 
 ## Concepts (5 min)
 
@@ -257,25 +259,29 @@ Give it a minute, then with your cluster filter:
 
 ## Exercise B — the money-path span, driven by the AI agent
 
-Auto-instrumentation gives you the HTTP and DB edges for free, but the
-*business logic* — the bet, the RNG draw, the payout decision — is a black box.
-A spin shows up as a featureless `POST /spin` server span with nothing you can
-slice by. You add a child span that carries the domain:
+Auto-instrumentation gives you the gRPC and DB edges for free, and stock slots
+already hangs an ad-hoc `slots_spin` span off the `Spin` call carrying raw
+`game.*` attributes (`game.bet_amount`, `game.payout`, `game.win`, …). The
+problem is not that the money-path is invisible — it is that those names are
+**ad-hoc and ungoverned**: nothing enforces them, and the next game emits its own
+dialect. You add a child span that carries the domain under a governed business
+convention:
 
 ```mermaid
 flowchart TB
-  subgraph before["Before — auto-instrumentation only"]
-    b1["POST /spin"] --> b2["duration only<br/>no game, bet, outcome, payout"]
+  subgraph before["Before — ad-hoc slots_spin"]
+    b1["Spin (gRPC)"] --> b2["slots_spin<br/>raw game.* — ungoverned names"]
   end
-  subgraph after["After — manual span added"]
-    a1["POST /spin"] --> a2["casino.slots.spin<br/>game · bet · outcome · payout"]
+  subgraph after["After — governed convention"]
+    a1["Spin (gRPC)"] --> a2["casino.slots.spin<br/>game · bet · outcome · payout"]
   end
 ```
 
-The slots service (`vegas-slots-service`, Node.js) ships **deliberately
-under-instrumented**: its `/spin` handler computes outcome and payout with no
-manual span and no domain attributes, and losing-edge errors are swallowed (no
-span event, no error status). Reference asset (the planted state):
+The slots service (`vegas-slots-service`, Node.js) emits its money-path on the
+ad-hoc `slots_spin` span, but the names are ungoverned and the losing-edge errors
+are swallowed (no span event, no error status). The simplified reference asset
+for this exercise strips the handler back to a bare `Spin` so the governed span
+you add is the clean money-path span:
 `labs/advanced/step1-agent-instrumentation/before.slots-index.js`.
 
 ### ② Opencode — drive the fix
@@ -392,11 +398,13 @@ fetch spans
 | summarize spins = count(), avgPayout = avg(toDouble(casino.payout.amount)) by { casino.outcome }
 ```
 
-- **Before:** the query returns **no rows** — the span does not exist, the
-  money-path is invisible.
+- **Before:** the query returns **no rows** — the *governed* `casino.slots.spin`
+  span does not exist yet. (The stock money-path still flows on the ad-hoc
+  `slots_spin` span — the point of the exercise is the convention, not raw
+  visibility.)
 - **After:** one row per `casino.outcome` (`win` / `lose` / `jackpot`) with
-  payout aggregates, and the `casino.slots.spin` span appears as a **child of
-  `POST /spin`** in the distributed trace.
+  payout aggregates, and the `casino.slots.spin` span appears as a **child of the
+  slots `Spin` server span** in the distributed trace.
 
 !!! tip "Dig deeper — catalog theme A"
     [A1–A5 in the extra-exercises catalog](advanced/catalog.md) build directly on
