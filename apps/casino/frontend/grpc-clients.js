@@ -151,15 +151,19 @@ function promisifyGrpcCall(client, method, request) {
       console.log(`[gRPC] Making ${method} call - No active span in context`);
     }
     
-    // Inject trace context into gRPC metadata
+    // Inject trace context into gRPC metadata.
+    // NOTE: we MUST pass an explicit TextMapSetter. OTel's defaultTextMapSetter
+    // does `carrier[key] = value`, which would set a plain property on the
+    // Metadata object instead of calling metadata.add(...), so the header would
+    // never actually be sent on the wire. Mirror the HTTP injector in
+    // common/scoring.js, which passes an explicit setter correctly.
     const metadata = new grpc.Metadata();
-    const carrier = {
-      set: (key, value) => {
-        metadata.add(key, String(value));
-        console.log(`[gRPC] Injected trace context header: ${key}=${value.substring(0, 50)}...`);
-      }
-    };
-    propagation.inject(activeContext, carrier);
+    propagation.inject(activeContext, metadata, {
+      set: (m, key, value) => {
+        m.add(key, String(value));
+        console.log(`[gRPC] Injected trace context header: ${key}=${String(value).substring(0, 50)}...`);
+      },
+    });
     
     console.log(`[gRPC] Making ${method} call with request:`, JSON.stringify(request).substring(0, 200));
     
