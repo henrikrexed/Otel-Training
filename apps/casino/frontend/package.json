@@ -2,10 +2,10 @@
   "name": "vegas-frontend-service",
   "version": "2.1.0",
   "description": "Vegas Casino Frontend Service - gRPC-based game rendering service",
-  "main": "frontend-service.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node frontend-service.js",
-    "dev": "node frontend-service.js",
+    "start": "node index.js",
+    "dev": "node index.js",
     "test": "jest"
   },
   "keywords": [

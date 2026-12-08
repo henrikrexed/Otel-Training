@@ -8,23 +8,18 @@ const path = require('path');
 const fs = require('fs');
 const { createClient } = require('./grpc-clients');
 const { createClient: createRedisClient } = require('redis');
-const { initializeOpenFeature, getFeatureFlag } = require('./common/openfeature');
-const { initializeTelemetry, trace } = require('./common/opentelemetry');
+const { getFeatureFlag } = require('./common/openfeature');
+const { trace } = require('./common/opentelemetry');
 const { recordBet } = require('./common/casino-metrics');
 const { maskEmail, maskUsername, hashValue } = require('./common/pii');
 const Logger = require('./common/logger');
 
-// Initialize OpenTelemetry first
-initializeTelemetry('vegas-frontend-service', {
-  version: '2.1.0',
-  gameType: 'frontend',
-  gameCategory: 'ui',
-  complexity: 'medium',
-  rtp: 'N/A',
-  owner: 'Frontend-Team',
-  technology: 'Node.js-Express-Frontend',
-  maxPayout: 'N/A'
-});
+// NOTE: OpenTelemetry and OpenFeature are initialized in index.js — the real
+// entry point — BEFORE this module is required. That ordering is mandatory:
+// getNodeAutoInstrumentations() installs its require-hook at sdk.start(), so
+// express / http / @grpc/grpc-js must be required (here) only AFTER the SDK has
+// started, otherwise they are cached unpatched and emit no auto spans. Do not
+// re-add an initializeTelemetry() call to this file or require it directly.
 
 const app = express();
 
@@ -53,9 +48,6 @@ app.use(
 
 const PORT = process.env.PORT || 3000;
 const grpcClients = createClient();
-
-// Initialize OpenFeature
-initializeOpenFeature('vegas-frontend-service');
 
 // Initialize Logger
 const logger = new Logger('vegas-frontend-service');
