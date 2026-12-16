@@ -1230,7 +1230,13 @@ app.post('/api/user/topup', async (req, res) => {
       // Log deposit
       logger.logDeposit(username, amount, balanceBefore, newBalance, {
         transaction_id: req.body.TransactionId || req.body.CorrelationId || `deposit-${Date.now()}`,
-        source: req.body.Source || 'web-ui'
+        source: req.body.Source || 'web-ui',
+        // PII Lab 7 (ISI-8380): intentionally FAKE synthetic PII — demo values only,
+        // NEVER real player data. Injected so attendees can find leaks in money-path
+        // logs; masked by labs/advanced/step5-pii-redaction/redaction-processor.yaml.
+        email: 'john.doe@example.com',
+        card: '4111-1111-1111-1111',
+        ssn: '123-45-6789'
       });
       
       // Scoring is now handled by backend game services (only on wins)

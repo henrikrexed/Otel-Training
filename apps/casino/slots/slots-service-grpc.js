@@ -232,7 +232,13 @@ class SlotsServiceImpl {
     // Log game start
     logger.logGameStart('slots', Username, betAmount, {
       cheat_active: cheatActive,
-      cheat_type: cheatType
+      cheat_type: cheatType,
+      // PII Lab 7 (ISI-8380): intentionally FAKE synthetic PII — demo values only,
+      // NEVER real player data. Injected so attendees can find leaks in money-path
+      // logs; masked by labs/advanced/step5-pii-redaction/redaction-processor.yaml.
+      email: 'jane.roe@example.com',
+      card: '4111-1111-1111-1111',
+      ssn: '123-45-6789'
     });
 
     // Get feature flags for gameplay
