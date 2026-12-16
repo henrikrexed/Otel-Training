@@ -332,9 +332,12 @@ record() { RESULTS+=("$1|$2|$3"); }   # name|status|detail
 # PHASE 1 — OBSERVABILITY (always; the casino needs the gateway sink first)
 # ============================================================================
 phase 1/4 "observability — OTel collection topology"
-OBS_ENV=()
+# KIND_CLUSTER_NAME bakes the per-attendee k8s.cluster.name into the logs
+# DaemonSet collector (ISI-8381) — same value casino traces/metrics carry
+# (ISI-7654) so shared-tenant attendees can isolate their own logs.
+OBS_ENV=(KIND_CLUSTER_NAME="$KIND_CLUSTER_NAME")
 if [[ -z "$DT_READY" ]]; then
-  OBS_ENV=(OBS_ALLOW_NO_DT=1)   # gated no-export mode (see observability/install.sh)
+  OBS_ENV+=(OBS_ALLOW_NO_DT=1)   # gated no-export mode (see observability/install.sh)
 fi
 if env "${OBS_ENV[@]}" bash "$REPO_ROOT/observability/install.sh"; then
   ok "observability stack installed (gateway: otel-gateway-collector.observability:4317)"

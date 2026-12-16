@@ -2,8 +2,9 @@
 #
 # Runs one collector per node (tolerates the control-plane taint: the kind
 # cluster is single-node). Parses CRI container logs, stamps k8s identity
-# parsed from the /var/log/pods path onto the resource, and forwards over OTLP
-# to the gateway collector — the gateway owns enrichment + Dynatrace export.
+# parsed from the /var/log/pods path plus the per-attendee k8s.cluster.name
+# (ISI-8381, rendered at install time) onto the resource, and forwards over
+# OTLP to the gateway collector — the gateway owns enrichment + Dynatrace export.
 #
 # Deliberately minimal pipeline (memory_limiter first, no batch processor): the
 # k8sattributes and cumulative_to_delta stages live on the gateway
@@ -97,6 +98,25 @@ spec:
         check_interval: 1s
         limit_mib: 180
         spike_limit_mib: 50
+      # Stamp the per-attendee cluster name onto every log record's resource
+      # (ISI-8381). The DaemonSet reads container stdout from /var/log/pods, so
+      # it never sees the app SDK's OTEL_RESOURCE_ATTRIBUTES where traces/metrics
+      # carry k8s.cluster.name (ISI-7654). The gateway's k8sattributes processor
+      # cannot supply a cluster name either. Without this, `fetch logs | filter
+      # k8s.cluster.name == ...` matches nothing and attendees on the shared DT
+      # tenant cannot isolate their own logs.
+      #
+      # ${K8S_CLUSTER_NAME} is a LITERAL rendered at install time by
+      # observability/install.sh (envsubst), using the same precedence
+      # (KIND_CLUSTER_NAME:-${PARTICIPANT_ID:-otel-training}) that bakes the
+      # casino resource attribute — so logs match traces/metrics EXACTLY. A
+      # static literal deliberately avoids runtime ${env:...} expansion, which
+      # is unreliable in operator-managed collector CRs (ISI-6806).
+      resource/cluster-name:
+        attributes:
+          - action: upsert
+            key: k8s.cluster.name
+            value: ${K8S_CLUSTER_NAME}
       # No `batch` processor (deprecated) — see sending_queue.batch on the exporter.
 
     exporters:
@@ -127,7 +147,7 @@ spec:
       pipelines:
         logs:
           receivers: [filelog]
-          processors: [memory_limiter]
+          processors: [memory_limiter, resource/cluster-name]
           exporters: [otlp/gateway]
       telemetry:
         logs:

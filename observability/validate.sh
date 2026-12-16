@@ -78,9 +78,14 @@ if [[ ! -x "$OTELCOL" ]]; then
 fi
 
 # --- 1. otelcol validate on each CR's embedded config ------------------------
-# Deterministic offline env for `${env:...}` expansion inside the configs.
+# Deterministic offline env for `${...}` expansion inside the configs.
 export DT_TENANT="${DT_TENANT:-https://validate.invalid}"
 export DT_INGEST_TOKEN="${DT_INGEST_TOKEN:-validate-token}"
+# The logs DaemonSet carries a ${K8S_CLUSTER_NAME} placeholder that install.sh
+# renders to a literal (ISI-8381). We validate the raw (unrendered) file, so give
+# the collector a value to expand — otherwise `otelcol validate` fails on an
+# unset env var.
+export K8S_CLUSTER_NAME="${K8S_CLUSTER_NAME:-otel-training}"
 
 validate_config() { # file, cr-name
   local file="$1" name="$2"
@@ -120,7 +125,7 @@ check_order "$GW" gateway traces  "memory_limiter, k8sattributes"
 check_order "$GW" gateway metrics "memory_limiter, k8sattributes, cumulative_to_delta"
 check_order "$GW" gateway logs    "memory_limiter, k8sattributes"
 DS="${HERE}/collectors/daemonset.yaml"
-check_order "$DS" daemonset logs  "memory_limiter"
+check_order "$DS" daemonset logs  "memory_limiter, resource/cluster-name"
 
 # memory_limiter first / no batch processor anywhere, k8sattributes before
 # cumulative_to_delta, cumulative_to_delta never outside metrics.
