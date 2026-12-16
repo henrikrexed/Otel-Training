@@ -6,6 +6,10 @@
 # Required env (attendee secrets, never committed):
 #   DT_TENANT       e.g. https://abc12345.live.dynatrace.com
 #   DT_INGEST_TOKEN OTLP data-ingest token
+# Optional env:
+#   KIND_CLUSTER_NAME / PARTICIPANT_ID  per-attendee cluster name baked onto the
+#                   logs DaemonSet as k8s.cluster.name (ISI-8381) — must match
+#                   the casino resource attribute (ISI-7654). Default otel-training.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,6 +18,13 @@ source "${HERE}/versions.env"
 
 DT_TENANT="${DT_TENANT:-}"
 DT_INGEST_TOKEN="${DT_INGEST_TOKEN:-}"
+# Per-attendee cluster name for the logs pipeline (ISI-8381). Same precedence as
+# deploy-environment.sh / seed-gitea.sh so logs carry the EXACT k8s.cluster.name
+# that casino traces/metrics already emit (ISI-7654) — attendees sharing one DT
+# tenant can then isolate their own logs with
+# `fetch logs | filter k8s.cluster.name == "<PARTICIPANT_ID>"`.
+K8S_CLUSTER_NAME="${KIND_CLUSTER_NAME:-${PARTICIPANT_ID:-otel-training}}"
+export K8S_CLUSTER_NAME
 # Gated no-export mode (ISI-7628/#64, ISI-6837 graceful degradation). When the
 # orchestrator runs a Codespace without DT_* secrets it sets OBS_ALLOW_NO_DT=1,
 # and the stack still comes up: the gateway collector receives telemetry locally
@@ -90,7 +101,21 @@ kubectl apply -f "${HERE}/collectors/rbac.yaml"
 # --- 5. Collector CRs (gateway first: the DaemonSet forwards to it) ---------
 log "applying collector CRs"
 kubectl apply -f "${HERE}/collectors/gateway.yaml"
-kubectl apply -f "${HERE}/collectors/daemonset.yaml"
+# Render the per-attendee k8s.cluster.name literal into the logs DaemonSet
+# (ISI-8381). Prefer envsubst (expands only the named var, leaving the YAML's
+# other literal `$` — regex captures, exporter paths — untouched); fall back to
+# sed when gettext is absent, so there is no hard dependency on envsubst. The
+# static literal avoids runtime ${env:...} expansion in the operator-managed CR
+# (unreliable, ISI-6806).
+log "rendering logs DaemonSet with k8s.cluster.name=${K8S_CLUSTER_NAME}"
+render_daemonset() {
+  if command -v envsubst >/dev/null 2>&1; then
+    envsubst '${K8S_CLUSTER_NAME}' < "${HERE}/collectors/daemonset.yaml"
+  else
+    sed -e "s|\${K8S_CLUSTER_NAME}|${K8S_CLUSTER_NAME}|g" "${HERE}/collectors/daemonset.yaml"
+  fi
+}
+render_daemonset | kubectl apply -f -
 
 # --- 6. Health ---------------------------------------------------------------
 log "waiting for gateway deployment"
