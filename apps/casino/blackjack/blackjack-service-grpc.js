@@ -191,7 +191,13 @@ class BlackjackServiceImpl {
 
     // Log game start
     logger.logGameStart('blackjack', Username, betAmount, {
-      action: 'deal'
+      action: 'deal',
+      // PII Lab 7 (ISI-8380): intentionally FAKE synthetic PII — demo values only,
+      // NEVER real player data. Injected so attendees can find leaks in money-path
+      // logs; masked by labs/advanced/step5-pii-redaction/redaction-processor.yaml.
+      email: 'sam.poe@example.com',
+      card: '4111-1111-1111-1111',
+      ssn: '123-45-6789'
     });
 
     // Get feature flags for gameplay visibility
