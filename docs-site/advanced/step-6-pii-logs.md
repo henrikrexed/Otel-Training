@@ -119,19 +119,33 @@ charged player ***EMAIL_REDACTED*** card ***PAN_REDACTED*** ssn ***SSN_REDACTED*
 
 ## Dynatrace validation checkpoint
 
-PII leak scan over the last hour — expect **zero** rows after the fix, in a
-Grail Notebook:
+PII leak scan — expect **zero** rows after the fix, in a Grail Notebook. **Swap
+`<PARTICIPANT_ID>` for your own participant ID** before you run it:
 
 ```dql
-fetch logs, from: now() - 1h
-| filter k8s.cluster.name == "<PARTICIPANT_ID>"
-| filter matchesValue(content, "*@*.*") or matchesValue(content, "*-**-****")
+fetch logs
+| filter endsWith(k8s.cluster.name, "<PARTICIPANT_ID>")
+| filter matchesPattern(content, "ALNUM '@' ALNUM'.'ALPHA") or matchesPattern(content, "DIGIT '-' DIGIT '-' DIGIT")
 | summarize leaks = count()
 ```
 
-- **Before:** `leaks > 0` — raw email/PAN/SSN visible in the Log Viewer.
-- **After (source fix + redaction):** `leaks == 0`; sampled `login_audit` lines
-  show masked email / hashed IP.
+Why the `k8s.cluster.name` filter matters: the training runs on a **shared
+Dynatrace tenant**, so every attendee's casino logs land in the same Grail
+bucket. Filtering on `k8s.namespace.name == "casino"` would count **everyone's**
+leaks, not yours — the scan would never reach zero even after *your* redaction
+lands. Each attendee's cluster is named with their participant ID, so
+`endsWith(k8s.cluster.name, "<PARTICIPANT_ID>")` scopes the scan to your own
+cluster. Use `endsWith` rather than `==` so the match survives any environment
+prefix on the cluster name (e.g. `casino-training-<PARTICIPANT_ID>`).
+
+The `matchesPattern` predicates match the PII *shapes* directly — an email
+(`ALNUM '@' ALNUM'.'ALPHA`) and an SSN-style triple (`DIGIT '-' DIGIT '-'
+DIGIT`) — so the scan fires on real leaked content, not on a loose glob.
+
+- **Before:** `leaks > 0` — raw email/PAN/SSN from the casino's `login_audit`
+  lines are visible in the Log Viewer, so your own cluster's scan returns rows.
+- **After (source fix + redaction):** `leaks == 0` for your cluster; sampled
+  `login_audit` lines show masked email / hashed IP.
 
 ## Escalate — when hand-rolled regex stops scaling
 
