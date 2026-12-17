@@ -80,6 +80,7 @@ nav:
   # the full arc); MkDocs serves one canonical URL per page, which is expected.
   - "Perform 3h (hands-on cut)":
       - "Agenda & how it runs": index.md
+      - "Pre-flight checklist (read before the session)": perform-preflight.md
       - "M0 — Environment setup · 0:07": setup.md
       - "M1 · M2 — Fix propagation + instrument · 0:22": module-1.md
       - "M4 — Semantic conventions with Weaver · 0:45": advanced/step-3-weaver-pipeline.md
