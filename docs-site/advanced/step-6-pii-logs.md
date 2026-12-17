@@ -152,14 +152,14 @@ DIGIT`) — so the scan fires on real leaked content, not on a loose glob.
 The collector redaction above already satisfies the Definition of done. But
 regex-by-hand does not scale: new PII shapes, per-service rules, and an audit
 trail each mean more YAML edited per collector. The fleet answer is to author the
-config **once** in **BindPlane OP** and push it to the collectors over OpAMP —
-via the OTel Operator's **OpAMP bridge**, optionally through an **OpAMP gateway
-(relay)** for segmented clusters.
+config **once** in **BindPlane Cloud** and push it to the collectors over OpAMP —
+via the OTel Operator's **OpAMPBridge**, which connects straight out to the SaaS
+endpoint (`wss://app.bindplane.com`, no self-hosted server, no in-cluster relay).
 
-That full deploy-and-connect walkthrough — BindPlane install, the relay, the
-bridge CRD, and the central *Mask Sensitive Data* push — lives in the
-[OpAMP/BindPlane appendix](bindplane-opamp.md) (optional / stretch), and the
-hands-on fleet exercise is [M10](../module-5.md).
+That connect-and-push walkthrough — the RBAC + secret manifest, the
+per-participant bridge CRD, and the central *Mask Sensitive Data* push — lives in
+the [OpAMP/BindPlane Cloud appendix](bindplane-opamp.md) (optional / stretch), and
+the hands-on fleet exercise is [M10](../module-5.md).
 
 !!! tip "Dig deeper"
     [B5 — Structure unstructured logs (OTTL)](catalog-b5-ottl-log-structuring.md)

@@ -1,85 +1,78 @@
-# Central config — BindPlane OP via the OpAMP bridge + gateway (relay)
+# Central config — BindPlane Cloud via the OpAMP bridge
 
 Lab assets for the advanced-track appendix
-**[Central config: the OpAMP bridge + a BindPlane gateway](../../../../docs-site/advanced/bindplane-opamp.md)**.
+**[Central config: the OpAMP bridge → BindPlane Cloud](../../../../docs-site/advanced/bindplane-opamp.md)**.
 
 When hand-maintained regex redaction stops scaling (new PII shapes, per-service
-rules, audit requirements), escalate to **BindPlane OP** as the central config
+rules, audit requirements), escalate to **BindPlane Cloud** as the central config
 manager. Config is authored once and **pushed** to the operator-managed collectors
-over OpAMP — via the OTel Operator's **OpAMP bridge**, through an **OpAMP gateway
-(relay)** for segmented/firewalled clusters.
+over OpAMP — via the OTel Operator's **OpAMPBridge**, which connects straight out
+to the SaaS endpoint at `wss://app.bindplane.com/v1/opamp` (no self-hosted server,
+no in-cluster relay).
 
-> **Alpha:** the BindPlane OpAMP Gateway and its `BINDPLANE_*` flags are
-> version-sensitive. Pin the chart/image versions below and re-verify flag names
-> against the release you deploy.
+> **⚠️ Shared Cloud account — make your bridge unique.** Every attendee connects
+> to the SAME BindPlane Cloud account. If two people deploy a bridge with the same
+> name/configuration, their bridges collide in the UI and one person's config
+> binding takes over another's. Before you apply anything, set the bridge name to
+> `opamp-bridge-${PARTICIPANT_ID}` and the Secret to **your own** agent key.
 
 ## Topology
 
 ```mermaid
 flowchart LR
-  BP["BindPlane OP server<br/>config authoring +<br/>Mask Sensitive Data"]
-  RELAY["OpAMP gateway (relay)<br/>bindplane-gateway :4320"]
-  BR["OpAMPBridge<br/>casino-opamp-bridge"]
+  BR["OpAMPBridge<br/>opamp-bridge-PARTICIPANT_ID"]
   GW["otel-gateway-collector<br/>(operator-managed)"]
-  BR -->|OpAMP ws :4320| RELAY
-  RELAY -->|OpAMP upstream| BP
-  BP -.->|pushed config| RELAY
-  RELAY -.->|pushed config| BR
+  BP["BindPlane Cloud<br/>app.bindplane.com<br/>config authoring +<br/>Mask Sensitive Data"]
+  BR -->|OpAMP wss :443| BP
+  BP -.->|pushed config| BR
   BR -.->|remote config| GW
   GW -->|OTLP clean| DT["Dynatrace"]
 ```
 
-- **OpAMPBridge** (`opampbridge.yaml`) — runs in-cluster, an OpAMP **client**
-  only; speaks on behalf of the operator-managed collectors.
-- **OpAMP gateway / relay** (`opamp-gateway.yaml`) — an OpAMP **server**
-  downstream (bridges connect on `:4320`) and an OpAMP **client** upstream to the
-  BindPlane server. Needed for segmented/firewalled fleets; skip it and point the
-  bridge at the server `:3001` when the cluster can reach BindPlane directly (see
-  the commented fallback in `opampbridge.yaml`).
+- **OpAMPBridge** (`opampbridge.yaml`) — runs in-cluster as the OTel Operator
+  `OpAMPBridge` CR; an OpAMP **client** that connects OUT to BindPlane Cloud with
+  Secret-Key auth and reconciles pushed config into `OpenTelemetryCollector` CRDs.
+  No self-hosted BindPlane server and no in-cluster relay are involved.
 
 ## Files
 
 | File | What it is |
 |------|-----------|
-| `opampbridge.yaml` | `OpAMPBridge` CRD; `endpoint` → relay `:4320` (commented `:3001` direct fallback), image `:0.162.0`, `componentsAllowed` allow-list |
-| `opamp-gateway.yaml` | Relay Deployment + Service exposing OpAMP `:4320`, registering upstream to the BindPlane server |
+| `bindplane-rbac.yaml` | Namespace `bindplane` + `otel-bridge` ServiceAccount + ClusterRoles/Bindings + the `bindplane-secrets` Secret (**placeholder** `secret-key` — set your own). Apply FIRST. |
+| `opampbridge.yaml` | `OpAMPBridge` CR → `wss://app.bindplane.com/v1/opamp`, Secret-Key + Agent-Id headers, **per-participant** `metadata.name` = `opamp-bridge-<PARTICIPANT_ID>`, matching `service.labels` configuration. `componentsAllowed` omitted (allow all). |
 
 ## Deploy
 
 ```bash
-# 1. BindPlane OP server in-cluster (Helm; pin the chart version for the training).
-helm repo add bindplane https://observiq.github.io/bindplane-op-helm
-helm repo update
-helm upgrade --install bindplane bindplane/bindplane \
-  -n observability --create-namespace --version 1.24.0
+# 1. Personalize — replace <PARTICIPANT_ID> with YOUR id and set YOUR secret key.
+sed -i "s/<PARTICIPANT_ID>/${PARTICIPANT_ID}/g" opampbridge.yaml
+# edit bindplane-rbac.yaml: secret-key: "<YOUR-BINDPLANE-SECRET-KEY>" → your key
 
-# 2. Connection tokens (from BindPlane: Settings → OpAMP / install command).
-kubectl -n observability create secret generic bindplane-gateway \
-  --from-literal=BINDPLANE_OPAMP_TOKEN='<token-from-bindplane>'
-kubectl -n observability create secret generic bindplane-opamp \
-  --from-literal=BINDPLANE_OPAMP_TOKEN='<token-from-bindplane>'
-
-# 3. The OpAMP gateway (relay), then the bridge.
-kubectl apply -f opamp-gateway.yaml
-kubectl -n observability rollout status deploy/bindplane-gateway
-kubectl -n observability set env opampbridge/casino-opamp-bridge \
-  --from=secret/bindplane-opamp
+# 2. RBAC + namespace + secret first, then the bridge.
+kubectl apply -f bindplane-rbac.yaml
 kubectl apply -f opampbridge.yaml
+
+# 3. Watch the operator reconcile the bridge Deployment.
+kubectl -n bindplane rollout status deploy/opamp-bridge-${PARTICIPANT_ID}
 ```
 
-In BindPlane, attach a **Mask Sensitive Data** processor to the casino log source
-and push; the config flows server → relay → bridge → `otel-gateway-collector` with
-no manual YAML edit.
+In BindPlane Cloud, find your agent (`opamp-bridge-<PARTICIPANT_ID>`), attach a
+**Mask Sensitive Data** processor to the casino log source, and push; the config
+flows Cloud → bridge → `otel-gateway-collector` with no manual YAML edit.
 
 ## Notes / gotchas
 
-- The bridge image tag (`operator-opamp-bridge:0.162.0`) tracks the operator
-  release line; keep it consistent with `OTEL_OPERATOR_VERSION` (`v0.162.0`) in
-  `observability/versions.env` — the bridge image omits the leading `v`.
-- `componentsAllowed` is an allow-list: BindPlane cannot push a component the
-  bridge does not permit — a safety rail for the training cluster.
+- **Unique name + own secret are mandatory, not optional.** The shared Cloud
+  account is the whole reason: collisions take over bindings. Keep `metadata.name`
+  and the `service.labels` `configuration=` value in lockstep.
+- **Never commit a real secret.** `bindplane-rbac.yaml` ships a placeholder
+  `secret-key`; supply your own at apply time (prior art: ISI-6985 DT token scrub).
+- The bridge image/CRD tracks the operator release line (`OTEL_OPERATOR_VERSION`
+  `v0.162.0` in `observability/versions.env`) — the operator renders the bridge
+  image, so keep the operator current.
 - This **supersedes** the hand-rolled `redaction`/`transform/pii` once BindPlane
   owns the config; keep the Step-6 processors as the "before BindPlane" baseline
   for the exercise.
-- Gateway vs direct: relay (`:4320`) for segmented/firewalled fleets; direct
-  server (`:3001`) when reachable. Do not run both for the same bridge.
+- `componentsAllowed` is omitted here (allows all components). Set it to a strict
+  allow-list in a real fleet to keep central config from running arbitrary
+  components in your cluster.
