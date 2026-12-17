@@ -27,24 +27,35 @@ the **Problem → Opencode → Review → Apply → Verify** loop, introduced in
 
 ## What you will build
 
-One continuous arc, M0–M10, split into three segments by two 15-minute breaks
-(also marked inline at the end of M3 and M7):
+The **Perform 3h cut** is a facilitator-paced run through the modules that matter
+most in 180 minutes — fix the pipeline, control the cost, govern the quality —
+with two 15-minute breaks. The twist: one code change you make before Break 1
+rebuilds your *own* service image while you are away, and you verify it live in
+Dynatrace when you return. The agenda below is the running order; slide blocks are
+instructor-led, every **M**-row is hands-on.
 
-| Time | Module | You will… |
+!!! tip "Perform cut vs. full lab"
+    This is the **3-hour Perform cut**. The complete self-paced lab — the full
+    M0–M10 arc plus the [extra exercises catalog](advanced/catalog.md) — stays in
+    the left-hand navigation and is yours to keep as take-home. Sections skipped
+    for time are marked **take-home** inside each module.
+
+| Time | Block | What happens |
 |---|---|---|
-| 0:00–0:20 | [M0 — Environment setup](setup.md) | Fork the casino on GitLab (Gitea fallback), Codespace up, cluster healthy, Dynatrace connected, `opencode` + skills installed, casino deployed |
-| 0:20–0:50 | [M1 — Tour the broken casino](module-1.md) | Warm up the agent; diagnose the trace-context defect; fix W3C propagation via opencode + a PR |
-| 0:50–1:20 | [M2 — Instrument the casino](module-2.md) | Declarative `otel-config.yaml` for the Java service **and** AI-agent money-path spans on slots |
-| 1:20–1:45 | [M3 — Business metrics](advanced/step-2-business-metrics.md) | Counter + histogram on the money-path; a live "bets by outcome" dashboard tile |
-| 1:45–2:00 | **☕ Break — 15 minutes** | |
-| 2:00–2:25 | [M4 — Semantic conventions with Weaver](advanced/step-3-weaver-pipeline.md) | Versioned `casino.*` registry; watch CI go red on a rename or a high-cardinality dimension |
-| 2:25–3:05 | [M5 — The collector as control point](module-3.md) | Read the gateway pipeline; the three invariants that never change |
-| 3:05–3:30 | [M6 — Taming high-cardinality metrics](advanced/step-5-high-cardinality.md) | Find the unbounded dimension; fix at the SDK, backstop at the collector |
-| 3:30–3:55 | [M7 — Scrubbing PII from logs](advanced/step-6-pii-logs.md) | Redact email/PAN/SSN at the source and at the collector; leak-scan DQL returns zero |
-| 3:55–4:10 | **☕ Break — 15 minutes** | |
-| 4:10–4:30 | [M8 — The cost of observability](advanced/step-4-cost-of-observability.md) | Stamp `dt.cost.costcenter` at the gateway; read the ingest split per cost center |
-| 4:30–5:05 | [M9 — Sampling strategy](module-4.md) | Break naive head sampling, then tail-sample smart (errors/slow/jackpot kept) + spanmetrics |
-| 5:05–5:40 | [M10 — Operating at scale + OpAMP/BindPlane](module-5.md) | OpAMP bridge to BindPlane; change the pipeline centrally; readiness checklist |
+| 0:00–0:07 | Slides — the honeymoon problem & the fix loop | Why cost and quality decide observability's future; the **Problem → Opencode → Review → Apply → Verify** loop |
+| 0:07–0:22 | [M0 — Environment setup](setup.md) | Codespace + kind cluster health check, Dynatrace connected, `opencode` dry run, casino deployed |
+| 0:22–0:37 | [M1](module-1.md) · [M2](module-2.md) — Fix propagation, instrument, ship a span | Fix W3C propagation (live); declarative SDK config (demo); **"Ship a span" capstone** — commit a new span so Gitea rebuilds your image during the break |
+| 0:37–0:45 | Slides — semantic conventions (M3 in brief) | Why conventions matter; business metrics in one slide |
+| 0:45–1:05 | [M4 — Semantic conventions with Weaver](advanced/step-3-weaver-pipeline.md) | Versioned `casino.*` registry; watch CI go red on a rename or a high-cardinality dimension |
+| 1:05–1:20 | **☕ Break 1 — 15 minutes** | Your "ship a span" image builds in the background |
+| 1:20–1:30 | Slides — the collector as control point (M5) | **Reveal:** verify in Dynatrace the span you shipped before the break |
+| 1:30–1:45 | [M6 — Taming high-cardinality metrics](module-3.md) | Find the unbounded dimension; fix at the SDK, backstop at the collector |
+| 1:45–2:00 | [M7 — Scrubbing PII from logs](module-3.md) | Redact one layer live at the collector; the leak-scan DQL returns zero |
+| 2:00–2:15 | **☕ Break 2 — 15 minutes** | |
+| 2:15–2:25 | Slides — cost, sampling, fleet & collector health | Cost allocation, sampling strategy, fleet management |
+| 2:25–2:30 | [M8 — Cost-center stamping](advanced/catalog-b2-cost-center.md) | Stamp `dt.cost.costcenter` at the gateway (guided) |
+| 2:30–2:50 | [M9 — Sampling strategy](module-4.md) | Tail-sample smart — errors, slow traces and jackpots kept (spanmetrics is take-home) |
+| 2:50–3:00 | [M10 — OpAMP/BindPlane + wrap-up](advanced/bindplane-opamp.md) | Change the collector fleet centrally via BindPlane (presenter demo); readiness checklist |
 
 Want more depth on any topic? The optional
 [extra exercises (catalog)](advanced/catalog.md) — themes A (traces), B

@@ -70,6 +70,24 @@ nav:
   # M0–M10, no separate "advanced" track. The former advanced step pages
   # keep their files under docs-site/advanced/ but are ordinary modules here.
   - Welcome: index.md
+  # ISI-8392 (Perform 3h): the facilitator-paced 3-hour cut, gating ISI-8387's
+  # remaining children. Per the approved plan (rev6), M4 (Weaver), M6, M7, M9 and
+  # M10 are CORE Perform modules here — NOT under "Advanced". Slide and break
+  # blocks have no page, so they live only in the landing-page agenda (index.md);
+  # this nav lists only blocks with a real target. The full self-paced M0–M10 arc
+  # below STAYS unchanged as the take-home/full reference (hard-rule 2 — nothing
+  # removed). Several pages are intentionally referenced twice (once here, once in
+  # the full arc); MkDocs serves one canonical URL per page, which is expected.
+  - "Perform 3h (hands-on cut)":
+      - "Agenda & how it runs": index.md
+      - "M0 — Environment setup · 0:07": setup.md
+      - "M1 · M2 — Fix propagation + instrument · 0:22": module-1.md
+      - "M4 — Semantic conventions with Weaver · 0:45": advanced/step-3-weaver-pipeline.md
+      - "M6 — Taming high-cardinality metrics · 1:30": module-3.md
+      - "M7 — Scrubbing PII from logs · 1:45": module-3.md
+      - "M8 — Cost-center stamping · 2:25": advanced/catalog-b2-cost-center.md
+      - "M9 — Sampling strategy · 2:30": module-4.md
+      - "M10 — OpAMP/BindPlane + wrap-up · 2:50": advanced/bindplane-opamp.md
   - M0 — Environment setup: setup.md
   - M1 — Tour the broken casino: module-1.md
   - M2 — Instrument the casino: module-2.md
