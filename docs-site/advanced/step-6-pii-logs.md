@@ -181,6 +181,6 @@ the hands-on fleet exercise is [M10](../module-5.md).
 Next: [M8 — The cost of observability](step-4-cost-of-observability.md).
 
 !!! break "☕ Break — 15 minutes"
-    You have finished the second segment (M4–M7: collector & governance).
+    You have finished the second segment (M5–M7: collector & governance).
     Stretch, refill, back in 15 — when you come back, pick up at
     [M8 — The cost of observability](step-4-cost-of-observability.md).

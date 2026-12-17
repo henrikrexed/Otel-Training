@@ -260,3 +260,9 @@ fetch spans
 - [ ] The M2 DQL still returns rows (names held stable)
 
 Next: [M5 — The collector as control point](../module-3.md).
+
+!!! break "☕ Break — 15 minutes"
+    You have finished the first segment (M0–M4: foundations, instrumentation,
+    and semantic conventions). Your "ship a span" image is building in the
+    background. Stretch, refill, back in 15 — when you come back we pick up with
+    [M5 — The collector as control point](../module-3.md).
