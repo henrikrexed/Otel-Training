@@ -82,6 +82,7 @@ nav:
       - "Agenda & how it runs": index.md
       - "M0 — Environment setup · 0:07": setup.md
       - "M1 · M2 — Fix propagation + instrument · 0:22": module-1.md
+      - "M1 · M2 — Ship a span (capstone) · 0:30": perform-ship-a-span.md
       - "M4 — Semantic conventions with Weaver · 0:45": advanced/step-3-weaver-pipeline.md
       - "M6 — Taming high-cardinality metrics · 1:30": module-3.md
       - "M7 — Scrubbing PII from logs · 1:45": module-3.md
