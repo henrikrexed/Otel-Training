@@ -178,8 +178,3 @@ chart — this is the business view a casino operator would actually watch:
 - [ ] A "bets by outcome" tile is pinned to your dashboard
 
 Next: [M4 — Semantic conventions with Weaver](step-3-weaver-pipeline.md).
-
-!!! break "☕ Break — 15 minutes"
-    You have finished the first segment (M0–M3: foundations & instrumentation).
-    Stretch, refill, back in 15 — when you come back, pick up at
-    [M4 — Semantic conventions with Weaver](step-3-weaver-pipeline.md).
