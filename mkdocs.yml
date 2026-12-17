@@ -80,11 +80,18 @@ nav:
   # the full arc); MkDocs serves one canonical URL per page, which is expected.
   - "Perform 3h (hands-on cut)":
       - "Agenda & how it runs": index.md
+      # ISI-8397 (C7): instructor-led speaker-notes pages, one per slide block, slotted
+      # at their running-order positions. The slide blocks previously lived only in the
+      # index.md agenda; these give each block a real page (take-home links to the labs).
+      - "Slides — honeymoon & the fix loop · 0:00": perform-slides-1.md
       - "M0 — Environment setup · 0:07": setup.md
       - "M1 · M2 — Fix propagation + instrument · 0:22": module-1.md
+      - "Slides — semantic conventions · 0:37": perform-slides-2.md
       - "M4 — Semantic conventions with Weaver · 0:45": advanced/step-3-weaver-pipeline.md
+      - "Slides — collector as control point · 1:20": perform-slides-3.md
       - "M6 — Taming high-cardinality metrics · 1:30": module-3.md
       - "M7 — Scrubbing PII from logs · 1:45": module-3.md
+      - "Slides — cost, sampling, fleet & health · 2:15": perform-slides-4.md
       - "M8 — Cost-center stamping · 2:25": advanced/catalog-b2-cost-center.md
       - "M9 — Sampling strategy · 2:30": module-4.md
       - "M10 — OpAMP/BindPlane + wrap-up · 2:50": advanced/bindplane-opamp.md
