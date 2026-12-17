@@ -3,7 +3,7 @@
 **Concept:** the casino logs player email, credit-card PAN, and SSN. Shipping that to
 Dynatrace is a compliance incident. Clean it at the collector first (regex), then — when
 hand-rolled regex stops scaling — escalate to centrally managed redaction with **BindPlane
-OP via the OTel Operator OpAMP bridge**.
+Cloud via the OTel Operator OpAMP bridge**.
 
 ## Before
 
@@ -26,9 +26,10 @@ The same line now arrives as
 
 ## After (BindPlane escalation)
 
-When regex-by-hand no longer scales, hand config to BindPlane OP over OpAMP —
-see [`bindplane-opamp/`](bindplane-opamp/). The operator's OpAMP bridge pushes a central
-"Mask Sensitive Data" config to the gateway, no manual YAML.
+When regex-by-hand no longer scales, hand config to BindPlane Cloud over OpAMP —
+see [`bindplane-opamp/`](bindplane-opamp/). A per-participant OpAMPBridge connects out to
+`app.bindplane.com` and pushes a central "Mask Sensitive Data" config to the gateway, no
+manual YAML.
 
 ## Dynatrace validation checkpoint
 

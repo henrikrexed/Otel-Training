@@ -1,0 +1,132 @@
+# BindPlane Cloud — namespace, ServiceAccount, RBAC, and the agent-key Secret.
+#
+# The OpAMPBridge (opampbridge.yaml) runs under the `otel-bridge` ServiceAccount
+# in the `bindplane` namespace. It connects OUT to BindPlane Cloud
+# (wss://app.bindplane.com/v1/opamp), receives the kubernetes-operator
+# AgentConfigMap over OpAMP, and reconciles each entry into an
+# OpenTelemetryCollector CRD. These objects grant it (and the operator) the
+# permissions to do that.
+#
+# NOTE: apply this BEFORE opampbridge.yaml.
+#
+# >>> PARTICIPANT ACTION <<<
+#   Set `secret-key` below to YOUR OWN BindPlane Cloud agent secret key
+#   (BindPlane → Settings → copy the install command's secret key). Never commit
+#   a real key — this file ships a placeholder.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "bindplane"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otel-bridge
+  namespace: "bindplane"
+---
+# The bridge manages OpenTelemetryCollector CRDs. The cluster-scoped objects
+# below carry the namespace in their names so a second BindPlane install in
+# another namespace lands beside this one instead of taking over its bindings.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: "otel-bridge-bindplane"
+rules:
+  - apiGroups: ["opentelemetry.io"]
+    resources: [opentelemetrycollectors]
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [kube-system]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: "otel-bridge-bindplane"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: "otel-bridge-bindplane"
+subjects:
+  - kind: ServiceAccount
+    name: otel-bridge
+    namespace: "bindplane"
+---
+# Union of the cluster read permissions the collectors this install can deploy
+# will need (k8s_events, k8sobjects, kubeletstats, k8s_cluster, ...).
+#
+# The operator's admission webhook blocks privilege escalation on every
+# OpenTelemetryCollector create/update: the requester may only write a collector
+# whose config requires permissions the requester itself holds. The bridge
+# creates collectors and the operator updates them while reconciling, so both
+# ServiceAccounts are bound to this role.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: "bindplane-collector-permissions-bindplane"
+rules:
+  - apiGroups: [""]
+    resources:
+      - events
+      - namespaces
+      - namespaces/status
+      - nodes
+      - nodes/spec
+      - nodes/stats
+      - nodes/proxy
+      - pods
+      - pods/status
+      - persistentvolumeclaims
+      - persistentvolumes
+      - replicationcontrollers
+      - replicationcontrollers/status
+      - resourcequotas
+      - services
+    verbs: [get, list, watch]
+  - apiGroups: ["apps"]
+    resources: [daemonsets, deployments, replicasets, statefulsets]
+    verbs: [get, list, watch]
+  # The operator computes the k8s_cluster receiver's required RBAC as the
+  # legacy extensions group and HPAs in addition to apps.
+  - apiGroups: ["extensions"]
+    resources: [daemonsets, deployments, replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: ["autoscaling"]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: ["batch"]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: ["events.k8s.io"]
+    resources: [events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: "bindplane-collector-permissions-bindplane"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: "bindplane-collector-permissions-bindplane"
+subjects:
+  - kind: ServiceAccount
+    name: otel-bridge
+    namespace: "bindplane"
+  - kind: ServiceAccount
+    name: "opentelemetry-operator-controller-manager"
+    namespace: "opentelemetry-operator-system"
+---
+# The bridge reads its agent secret key from this Secret (referenced by env in
+# opampbridge.yaml). Replace the placeholder with YOUR OWN key — never commit a
+# real secret (prior art: ISI-6985 DT token scrub).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bindplane-secrets
+  namespace: "bindplane"
+type: Opaque
+stringData:
+  secret-key: "<YOUR-BINDPLANE-SECRET-KEY>"
