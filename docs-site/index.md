@@ -45,14 +45,14 @@ instructor-led, every **M**-row is hands-on.
 | 0:00–0:07 | Slides — the honeymoon problem & the fix loop | Why cost and quality decide observability's future; the **Problem → Opencode → Review → Apply → Verify** loop |
 | 0:07–0:22 | [M0 — Environment setup](setup.md) | Codespace + kind cluster health check, Dynatrace connected, `opencode` dry run, casino deployed |
 | 0:22–0:37 | [M1](module-1.md) · [M2](module-2.md) — Fix propagation, instrument, ship a span | Fix W3C propagation (live); declarative SDK config (demo); **"Ship a span" capstone** — commit a new span so Gitea rebuilds your image during the break |
-| 0:37–0:45 | Slides — semantic conventions (M3 in brief) | Why conventions matter; business metrics in one slide |
+| 0:37–0:45 | Slides — semantic conventions (M3 in brief) | Why conventions matter; business metrics in one slide. Full lab (take-home): [M3 — Business metrics](advanced/step-2-business-metrics.md) |
 | 0:45–1:05 | [M4 — Semantic conventions with Weaver](advanced/step-3-weaver-pipeline.md) | Versioned `casino.*` registry; watch CI go red on a rename or a high-cardinality dimension |
 | 1:05–1:20 | **☕ Break 1 — 15 minutes** | Your "ship a span" image builds in the background |
-| 1:20–1:30 | Slides — the collector as control point (M5) | **Reveal:** verify in Dynatrace the span you shipped before the break |
+| 1:20–1:30 | Slides — the collector as control point (M5) | **Reveal:** verify in Dynatrace the span you shipped before the break. Full lab: [M5 — The collector as control point](module-3.md) |
 | 1:30–1:45 | [M6 — Taming high-cardinality metrics](module-3.md) | Find the unbounded dimension; fix at the SDK, backstop at the collector |
 | 1:45–2:00 | [M7 — Scrubbing PII from logs](module-3.md) | Redact one layer live at the collector; the leak-scan DQL returns zero |
 | 2:00–2:15 | **☕ Break 2 — 15 minutes** | |
-| 2:15–2:25 | Slides — cost, sampling, fleet & collector health | Cost allocation, sampling strategy, fleet management |
+| 2:15–2:25 | Slides — cost, sampling, fleet & collector health | Cost allocation, sampling strategy, fleet management. Full labs (take-home): [M10 — Operating at scale](module-5.md) · [B7 — Collector pipeline health](advanced/catalog-b7-collector-health.md) |
 | 2:25–2:30 | [M8 — Cost-center stamping](advanced/catalog-b2-cost-center.md) | Stamp `dt.cost.costcenter` at the gateway (guided) |
 | 2:30–2:50 | [M9 — Sampling strategy](module-4.md) | Tail-sample smart — errors, slow traces and jackpots kept (spanmetrics is take-home) |
 | 2:50–3:00 | [M10 — OpAMP/BindPlane + wrap-up](advanced/bindplane-opamp.md) | Change the collector fleet centrally via BindPlane (presenter demo); readiness checklist |

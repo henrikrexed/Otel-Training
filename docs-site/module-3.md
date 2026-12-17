@@ -1,5 +1,30 @@
 # M5 — The collector as control point
 
+!!! info "Perform cut (3h) — M5 slides, then M6 + M7 live"
+    This page anchors three running-order blocks of the Perform cut.
+
+    **M5 — the collector as control point · slides (1:20–1:30).** The
+    [Concepts](#concepts-5-min) and [Tour](#tour-your-collector-the-reference-pipeline)
+    below are presented as **slides**; the one live beat is the **reveal** — verify in
+    Dynatrace the span you shipped before Break 1.
+
+    **M6 — Taming high-cardinality metrics · 15 min (1:30–1:45).** Run live: find the
+    unbounded dimension, fix it at the SDK, then backstop it at the collector. Full
+    exercise: [M6 — Taming high-cardinality metrics](advanced/step-5-high-cardinality.md).
+    You already guarded this attribute at *build time* in
+    [M4 (Weaver)](advanced/step-3-weaver-pipeline.md) — here you catch what slips past,
+    at the *gateway*. **Checkpoint tag:** `perform-checkpoint-m6` (tag after Exercise A).
+
+    **M7 — Scrubbing PII from logs · 15 min (1:45–2:00).** Run **one** redaction layer
+    live at the collector and prove the leak-scan DQL returns **zero**; the second
+    (SDK-side) layer is **take-home**. Full exercise:
+    [M7 — Scrubbing PII from logs](advanced/step-6-pii-logs.md). **Checkpoint tag:**
+    `perform-checkpoint-m7` (tag after Exercise B).
+
+    **Skip (take-home):** the deep [Concepts](#concepts-5-min) reading and the
+    batching-migration note on this page (covered in the M5 slides); M7's second
+    (SDK) redaction layer.
+
 **Goal:** learn the collector pipeline — the one control point between every
 workload and Dynatrace — and its three invariants. Then apply it in the next
 modules: high-cardinality and PII fixes (M6–M7), cost (M8), sampling (M9).
@@ -103,13 +128,22 @@ verify. Never `kubectl edit` a live collector.
 ## Where the control point gets used next
 
 - **[M6 — Taming high-cardinality metrics](advanced/step-5-high-cardinality.md)** —
-  drop the unbounded `player_id` / `round.id` dimensions at the gateway.
+  drop the unbounded `player_id` / `round.id` dimensions at the gateway. This is the
+  runtime backstop for the *same* dimension you guarded at build time in
+  [M4 (Weaver)](advanced/step-3-weaver-pipeline.md): shift-left in CI, net at the
+  control point here.
 - **[M7 — Scrubbing PII from logs](advanced/step-6-pii-logs.md)** —
   redact email / PAN / SSN on the logs pipeline.
 - **[M8 — The cost of observability](advanced/step-4-cost-of-observability.md)** —
   stamp `dt.cost.costcenter` on all three signals.
 - **[M9 — Sampling strategy](module-4.md)** — tail sampling + spanmetrics on the
   traces pipeline.
+
+The control point can also watch **itself**: the same gateway emits `otelcol_*`
+pipeline metrics, internal logs and loopback traces, so you can tell a healthy
+pipeline from a dropping one. That is
+[**B7 — Collector pipeline health**](advanced/catalog-b7-collector-health.md) in
+the extra-exercises catalog.
 
 At fleet scale this manual discipline gets a product around it: **OpAMP** +
 **BindPlane** central config — see [M10](module-5.md) and the

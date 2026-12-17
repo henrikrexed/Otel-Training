@@ -1,5 +1,11 @@
 # Catalog B2 — Derive the cost center from topology (cost-center tagging)
 
+!!! info "Perform cut (3h)"
+    **Time:** 5 min, **guided** — the facilitator drives one rung of the prompt ladder.
+    **Do:** run the [P2 core prompt](#3-drive-opencode-the-prompt-ladder) so opencode adds the `transform/costcenter` processor that derives `dt.cost.costcenter` / `dt.cost.product` from `k8s.namespace.name`, [apply it](#4-review-apply) with `kubectl apply`, and run the first [cost-center split DQL](#verify) — several buckets instead of one proves ingest is attributed by topology.
+    **Skip (take-home):** the other prompt-ladder rungs (P1 orient, P3 default-first refinement, P4 prove-every-signal); the all-three-signals and "nothing unallocated" verify queries beyond the first.
+    **Checkpoint tag:** `perform-checkpoint-m8`
+
 !!! abstract "At a glance"
     **Theme:** metrics / collector · **Time:** 20 min · **Difficulty:** med ·
     **Skill:** `otel-collector` + `otel-ottl` ·

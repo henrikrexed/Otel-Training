@@ -1,5 +1,11 @@
 # M2 — Instrument the casino: declarative config + AI-agent spans
 
+!!! info "Perform cut (3h)"
+    **Time:** ~7 min (the second half of the combined M1 · M2 block).
+    **Do:** [Exercise B](#exercise-b-the-money-path-span-driven-by-the-ai-agent) — drive opencode to add the governed `casino.slots.spin` money-path span, review the diff, and ship it. Because this edits `apps/casino/**` source, merging kicks off the Gitea image build — so this is the **"Ship a span" capstone**: commit it right before Break 1 and your image rebuilds while you are away, ready to verify in Dynatrace when you return.
+    **Skip (take-home):** [Exercise A](#exercise-a-declarative-config-for-the-java-scoring-service) (declarative zero-code OTel for the Java scoring service) is shown as a **facilitator demo**, not run by each attendee — do it yourself take-home. Also take-home: the Java `@WithSpan` annotation variant and the roulette/dice/blackjack repeat of the same pattern.
+    **Checkpoint tag:** `perform-checkpoint-m2`
+
 **Goal:** two instrumentation skills in one module — (A) take the Java Scoring
 Service from code-first SDK configuration to a declarative `otel-config.yaml`,
 injected with zero code changes; (B) use the `opencode` AI agent to add a
@@ -29,6 +35,8 @@ There are three ways to configure an SDK, in increasing order of scale:
     most common "why is my config ignored?" question in the lab.
 
 ## Exercise A — declarative config for the Java scoring service
+
+> **Take-home (not run live in Perform):** the facilitator demos this declarative zero-code wiring; in the Perform cut you jump to Exercise B (the money-path span you ship before the break). Run the full Exercise A yourself take-home. Full steps below.
 
 ### The problem: config welded into code
 
