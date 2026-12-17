@@ -6,6 +6,13 @@ _The `labs/advanced/` directories keep their original feature-ordinal numbering,
 the **source (SDK)** and backstop them at the **collector** — no app redeploy
 needed for the backstop. Budget 40 minutes.
 
+!!! tip "You already met this dimension in M4"
+    In [M4 (Weaver)](step-3-weaver-pipeline.md) you blocked a high-cardinality
+    `*.id` dimension at *build time*, in the PR. This module is the **runtime net**
+    for the same class of defect: you catch the unbounded dimension that already
+    reached the pipeline and strip it at the **gateway control point**. Shift-left
+    there, backstop here — same dimension, two layers of defense.
+
 ## The concept
 
 Metrics are cheap *per series* and ruinous *per unbounded dimension*. One

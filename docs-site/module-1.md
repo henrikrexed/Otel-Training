@@ -1,10 +1,18 @@
 # M1 — Tour the broken casino: OTel core principles
 
+!!! info "Perform cut (3h)"
+    **Time:** ~8 min (the first half of the combined M1 · M2 block).
+    **Do:** run [the defect hunt](#hunt-the-trace-that-was-never-whole) — the orphan-vs-children DQL that proves every `slots_spin` arrives parentless; drive the one-line propagation fix with opencode, review the diff, and ship it as a merged PR; then run the [Dynatrace check](#dynatrace-check) and watch `reconnected` climb. This is the live keystone of M1.
+    **Skip (take-home):** the [orientation warm-up](#orientation-warm-up-the-agent-5-min) agent task and the full [Concepts](#concepts-5-min) reading — the facilitator covers the `signals · propagation · resource` ideas in the M3 slide block; the warm-up is a self-paced habit-builder.
+    **Checkpoint tag:** `perform-checkpoint-m1`
+
 **Goal:** play the casino, read its telemetry, and correctly diagnose the first
 planted defect — traces that break at the slots service. You fix it with one
 line of configuration. 30 minutes.
 
 ## Orientation — warm up the agent (5 min)
+
+> **Take-home (not run live in Perform):** this read-only agent warm-up builds the grounding habit; in the Perform cut go straight to the defect hunt below. Full steps below.
 
 M0 wired `opencode` to the LLM proxy, installed the three skill families
 (`dt-*`, `otel-*`, `dtctl`), and ran one safe read-only `dtctl` task. Here you

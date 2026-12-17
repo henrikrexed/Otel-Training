@@ -1,5 +1,11 @@
 # M9 — Sampling strategy: cost/fidelity
 
+!!! info "Perform cut (3h)"
+    **Time:** 20 min.
+    **Do:** [Step 1 — baseline](#step-1-baseline-measure-before-you-touch-anything); [Step 2 — break it with naive head sampling](#step-2-break-it-naive-head-sampling) (ship the 10% sampler, feel the blind spot, revert it); [Step 3 — build tail sampling on the gateway](#step-3-build-it-tail-sampling-on-the-gateway) — the `filter/noise` drop plus the `tail_sampling` policy (errors, slow traces and jackpots kept), then [validate, apply, verify](#3d-validate-apply-verify). Ingest drops; every error trace survives.
+    **Skip (take-home):** [Step 3c — the `spanmetrics` connector](#3c-add-the-spanmetrics-connector) (RED-metric survival under sampling); [Step 4 — cost attribution](#step-4-who-pays-for-it-cost-attribution), which you already ran live as M8; the [B7 — Collector pipeline health](advanced/catalog-b7-collector-health.md) loopback tip.
+    **Checkpoint tag:** `perform-checkpoint-m9`
+
 **Goal:** cut trace ingest cost without losing the traces you would actually
 debug. Break sampling naively first (via `opencode` + a PR/MR on your git
 host), then build the defensible tail-sampling policy on the collector (via
@@ -165,6 +171,8 @@ the cost/fidelity dial you will defend to your platform budget holder.
 
 ### 3c. Add the spanmetrics connector
 
+> **Take-home (not run live in Perform):** the live Perform beat is the tail-sampling policy in 3a–3b; wiring `spanmetrics` so RED dashboards survive aggressive sampling is deferred. Full steps below.
+
 Sampling will delete most traces; RED metrics should not follow them down.
 Add a connector section (top level of `config:`, next to `processors:`):
 
@@ -262,6 +270,8 @@ the corresponding traces no longer exist.
     [C1](advanced/catalog-c1-dtctl-dashboard.md)).
 
 ## Step 4 — who pays for it: cost attribution
+
+> **Take-home (not run live in Perform):** cost attribution is run live as its own block — [M8 — Cost-center stamping](advanced/catalog-b2-cost-center.md), just before this module — so the Perform cut does not repeat it here. Full context below.
 
 Sampling decides *how much* you ingest; a cost center decides *who pays for
 it*. That exercise — creating your cost-center id, wiring `resource/costcenter`

@@ -1,5 +1,11 @@
 # M4 — Semantic conventions with Weaver: guarding OTel data in CI
 
+!!! info "Perform cut (3h)"
+    **Time:** 20 min. In the Perform cut M4 is a **core, live module** — not the optional/stretch skim the admonition below describes for self-paced readers.
+    **Do:** author (or confirm) the versioned `casino.*` Weaver registry + policy, then prove the guard twice on the live in-cluster Gitea runner — [Part 1](#part-1-breaking-changes-on-core-attributes): push a camelCase rename PR and watch `weaver registry check` go **red**; [Part 2](#part-2-expensive-metrics): push a high-cardinality `*.id` dimension PR and watch CI go **red** again.
+    **Skip (take-home):** the `weaver registry live-check` stretch at the [Dynatrace validation checkpoint](#dynatrace-validation-checkpoint) (runtime conformance, not graded); authoring the rego policy from scratch — the committed policy is the reference, you only extend it.
+    **Checkpoint tag:** `perform-checkpoint-m4`
+
 _The `labs/advanced/` directories keep their original feature-ordinal numbering, so they run one behind these doc steps — the registry source for this page lives under `labs/advanced/step2-weaver-semconv/`, and the bring-up seeds it into your casino repo at `semconv/` (see below)._
 
 !!! info "Optional / stretch module"
@@ -207,6 +213,15 @@ metric's series count by the number of distinct rounds — the exact driver you
 chargeback in the [cost-center transform (B2)](catalog-b2-cost-center.md) and
 surface in the [Dynatrace showback dashboard (C4)](catalog-c4-dynatrace-cost-center.md).
 Weaver catches it in the PR, before a single expensive data point ships.
+
+!!! tip "Shift-left here, backstop at runtime in M6"
+    Weaver is the **shift-left** fix for this unbounded dimension: it blocks the
+    high-cardinality `*.id` attribute at *build time*, in the PR, before it ever
+    ships. The collector backstop in
+    [M6 — Taming high-cardinality metrics](../module-3.md) is the **runtime net**
+    for the *same* unbounded dimension — it drops what slips past the guard at the
+    gateway. Two layers, one defect: author-time governance here, pipeline control
+    point there.
 
 ## Dynatrace validation checkpoint
 

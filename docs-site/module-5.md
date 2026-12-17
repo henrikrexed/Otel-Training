@@ -272,6 +272,9 @@ Enterprise Scale*. Every item maps to something you touched today.
       probabilistic-baseline, with spanmetrics so RED survives (M9).
 - [ ] **Cost attribution at the control point** — `dt.cost.costcenter` /
       `dt.cost.product` stamped once at the gateway, on all three signals (M8).
+- [ ] **The pipeline observes itself** — `otelcol_*` metrics, internal logs and
+      loopback traces tell a healthy pipeline from a dropping one. Ship it as code:
+      [B7 — Collector pipeline health](advanced/catalog-b7-collector-health.md).
 
 ### Fleet operations
 

@@ -1,5 +1,17 @@
 # M0 — Environment Setup
 
+!!! info "Perform cut (3h)"
+    **Time:** 15 min.
+    **Do:** confirm your Codespace secrets are present; `opencode run "reply with
+    the word READY"` returns a completion and the skills verify shows **PASS** for
+    all three families; cluster healthy (`kubectl get nodes`, pods Running); Dynatrace
+    connected (the scoped `fetch spans` query returns your services, your cluster
+    shows in Smartscape); casino reachable at `http://localhost:30000` and you play
+    one round; gateway log clean. In short: run the [Definition of done](#definition-of-done-m0) checklist top to bottom.
+    **Skip (take-home):** forking and token-minting if your Codespace was
+    pre-provisioned; the token-scope deep-dive in [Environment variables](#environment-variables); [running locally (not in Codespaces)](#running-locally-not-in-codespaces); the [in-game cheats](#in-game-cheats); the full [Ship it — the GitOps loop](#ship-it) walkthrough (you ship your first PR live in M1).
+    **Checkpoint tag:** `perform-checkpoint-m0`
+
 **Goal:** Codespace up, cluster healthy, Dynatrace connected, casino deployed,
 `opencode` authenticated **with the observability skills installed**, and you
 can play the casino. Budget 20 minutes; helpers circulate.
@@ -294,6 +306,8 @@ at the repo root mirrors it — if anything disagrees, this table wins.
 
 ### `DT_PLATFORM_TOKEN` — scopes, user permissions, and whether you need it
 
+> **Take-home (not run live in Perform):** the token-scope and permissions deep-dive below is reference reading — `DT_PLATFORM_TOKEN` only matters for the optional `dtctl` labs. Full details below.
+
 `DT_PLATFORM_TOKEN` is **optional**. It is used by **`dtctl` only** (the catalog
 appendix's dtctl labs — DQL, SLOs, dashboards, alerts). The whole M0–M10 path and
 every non-dtctl exercise work without it, so skip it unless you are running those.
@@ -389,6 +403,8 @@ M0–M10 are opencode-first, and the agent is useless without its proxy key.
     token set above. Most attendees do not need it.
 
 ### Running locally (not in Codespaces)
+
+> **Take-home (not run live in Perform):** the Perform run uses the pre-provisioned Codespace; running the dev container locally is for self-paced study afterwards. Full steps below.
 
 In GitHub Codespaces you set the variables above as **Codespaces secrets** and
 never touch a file. To run the same dev container **locally** (VS Code Dev
@@ -739,6 +755,8 @@ kubectl -n casino run curl-check --rm -i --restart=Never --image=curlimages/curl
 Expected: a health response from the frontend.
 
 ### In-game cheats
+
+> **Take-home (not run live in Perform):** the cheat panels are a fun way to force jackpots and errors while you study on your own; the live run leans on the k6 load generator for traffic. Full steps below.
 
 Every game UI ships a cheat side panel — deliberately. In roulette, the
 **Enable Cheats** button pinned to the left edge of the page opens the
