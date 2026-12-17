@@ -87,7 +87,7 @@ nav:
       - "M7 — Scrubbing PII from logs · 1:45": module-3.md
       - "M8 — Cost-center stamping · 2:25": advanced/catalog-b2-cost-center.md
       - "M9 — Sampling strategy · 2:30": module-4.md
-      - "M10 — OpAMP/BindPlane + wrap-up · 2:50": advanced/bindplane-opamp.md
+      - "M10 — OpAMP/BindPlane + wrap-up · 2:50": perform-m10.md
   - M0 — Environment setup: setup.md
   - M1 — Tour the broken casino: module-1.md
   - M2 — Instrument the casino: module-2.md

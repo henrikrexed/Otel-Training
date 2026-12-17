@@ -55,7 +55,7 @@ instructor-led, every **M**-row is hands-on.
 | 2:15–2:25 | Slides — cost, sampling, fleet & collector health | Cost allocation, sampling strategy, fleet management |
 | 2:25–2:30 | [M8 — Cost-center stamping](advanced/catalog-b2-cost-center.md) | Stamp `dt.cost.costcenter` at the gateway (guided) |
 | 2:30–2:50 | [M9 — Sampling strategy](module-4.md) | Tail-sample smart — errors, slow traces and jackpots kept (spanmetrics is take-home) |
-| 2:50–3:00 | [M10 — OpAMP/BindPlane + wrap-up](advanced/bindplane-opamp.md) | Change the collector fleet centrally via BindPlane (presenter demo); readiness checklist |
+| 2:50–3:00 | [M10 — OpAMP/BindPlane + wrap-up](perform-m10.md) | Change the collector fleet centrally via BindPlane (presenter demo); readiness checklist |
 
 Want more depth on any topic? The optional
 [extra exercises (catalog)](advanced/catalog.md) — themes A (traces), B
